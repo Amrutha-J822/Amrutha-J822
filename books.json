@@ -1,0 +1,18 @@
+{
+  "_how_to": "Add a book -> push -> the Action redraws the shelf. status: done | reading. 'spine' = short label (max 9 chars). 'color' optional (#rrggbb).",
+  "books": [
+    { "title": "Python",              "spine": "PYTHON",    "status": "done",    "color": "#3776ab", "emoji": "🐍" },
+    { "title": "Java",                "spine": "JAVA",      "status": "done",    "color": "#f89820", "emoji": "☕" },
+    { "title": "JavaScript",          "spine": "JS",        "status": "done",    "color": "#f7df1e", "emoji": "🟨" },
+    { "title": "TypeScript",          "spine": "TYPESCRPT", "status": "done",    "color": "#3178c6", "emoji": "🔷" },
+    { "title": "System Design",       "spine": "SYS DESGN", "status": "done",    "color": "#8957e5", "emoji": "🏗️" },
+    { "title": "AI",                  "spine": "AI",        "status": "done",    "color": "#da3633", "emoji": "🤖" },
+    { "title": "GenAI",               "spine": "GENAI",     "status": "done",    "color": "#db61a2", "emoji": "✨" },
+    { "title": "RAG",                 "spine": "RAG",       "status": "done",    "color": "#2ea043", "emoji": "🔎" },
+    { "title": "Docker",              "spine": "DOCKER",    "status": "done",    "color": "#2496ed", "emoji": "🐳" },
+    { "title": "Kubernetes",          "spine": "K8S",       "status": "done",    "color": "#326ce5", "emoji": "☸️" },
+    { "title": "SQL",                 "spine": "SQL",       "status": "done",    "color": "#e3b341", "emoji": "🗄️" },
+    { "title": "AWS",                 "spine": "AWS",       "status": "done",    "color": "#ff9900", "emoji": "☁️" },
+    { "title": "Designing Data-Intensive Applications", "spine": "DDIA", "status": "reading", "color": "#b62324", "emoji": "📖" }
+  ]
+}
