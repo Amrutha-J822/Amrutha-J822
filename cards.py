@@ -12,7 +12,7 @@ EMAIL = "amrutha.junnuri98@gmail.com"
 LINKEDIN = "https://www.linkedin.com/in/amrutha-junnuri"
 
 FALLBACK = {
-    "name": "Amrutha Junnuri", "bio": ["Python & GenAI engineer — building LLM, RAG and agent systems.", "Actively looking for roles in AI / ML / Software Engineering."],
+    "name": "Amrutha Junnuri", "bio": ["Python & GenAI engineer - building LLM, RAG and agent systems.", "Actively looking for roles in AI / ML / Software Engineering."],
     "followers": 2, "repos": 22, "stars": 2, "commits": 41, "prs": 1, "avatar": None,
     "projects": [
         {"name": "DebtWatch", "stars": 0, "lang": "TypeScript",
