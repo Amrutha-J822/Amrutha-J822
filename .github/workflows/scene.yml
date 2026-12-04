@@ -19,7 +19,7 @@ jobs:
       # Images go to a separate `output` branch (force-pushed, one commit),
       # so main's history stays clean despite the frequent redraws.
       - run: |
-          mkdir out && cp scene.svg profile.svg out/
+          mkdir out && cp *.svg out/
           cd out
           git init -q -b output
           git config user.name "scene-bot"

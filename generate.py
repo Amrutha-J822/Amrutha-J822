@@ -104,6 +104,63 @@ def fetch_commits(n=10):
         print("commit fetch failed, using sample:", ex)
         return SAMPLE
 
+def http_get(url):
+    try:
+        return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "profile-scene"}), timeout=10).read().decode()
+    except Exception:
+        import subprocess
+        return subprocess.run(["curl", "-s", "--max-time", "10", url], capture_output=True, text=True).stdout
+
+def weather():
+    """Current weather code in San Jose, CA from Open-Meteo (free, no key). None if unreachable."""
+    try:
+        d = json.loads(http_get("https://api.open-meteo.com/v1/forecast?latitude=37.34&longitude=-121.89&current=weather_code"))
+        return d["current"]["weather_code"]
+    except Exception as ex:
+        print("weather fetch failed:", ex)
+        return None
+
+def window_view():
+    """Sky follows Pacific time of day; clouds/rain/snow/storm follow live San Jose weather."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    h = datetime.now(ZoneInfo("America/Los_Angeles")).hour
+    code = weather()
+    if "--sky" in sys.argv:  # debug: --sky=<hour>,<code>
+        a = sys.argv[sys.argv.index("--sky") + 1].split(","); h, code = int(a[0]), int(a[1])
+    phase = "night" if h < 5 or h >= 20 else "dawn" if h < 8 else "dusk" if h >= 17 else "day"
+    cloudy = code is not None and code >= 2
+    rain = code is not None and (51 <= code <= 67 or 80 <= code <= 82 or code >= 95)
+    snow = code is not None and (71 <= code <= 77 or 85 <= code <= 86)
+    storm = code is not None and code >= 95
+    sky = {"day": ("#8ec5ff", "#b9dcff"), "dawn": ("#f6a96b", "#ffd6a0"),
+           "dusk": ("#6b4f9e", "#f08a5d"), "night": ("#0f1640", "#1c2563")}[phase]
+    if cloudy:
+        sky = {"day": ("#8a9bb0", "#a9b6c6"), "dawn": ("#b08a7a", "#c9a898"),
+               "dusk": ("#4e4566", "#7a5f6e"), "night": ("#141a33", "#1e2540")}[phase]
+    o = [R(12, 16, 44, 21, sky[0]), R(12, 37, 44, 21, sky[1])]
+    if phase == "night":
+        if not cloudy:
+            for i, (sx, sy) in enumerate(((16, 20), (27, 30), (45, 19), (52, 33), (20, 44), (39, 48))):
+                o.append(R(sx, sy, 1, 1, "#fff", f'class="twinkle" style="animation-delay:{i*.4:.1f}s"'))
+        o.append(R(42, 21, 6, 6, "#f3ead3") + R(44, 21, 4, 4, sky[0]))  # crescent moon
+    elif not cloudy:
+        o.append(R(40, 22 if phase == "day" else 44, 8, 7, "#ffd84d" if phase == "day" else "#ff9a3c"))
+    cc = "#d8dde6" if phase != "night" else "#3a4160"
+    n_clouds = 3 if cloudy else 1
+    for i in range(n_clouds):
+        cy = 22 + i * 7
+        o.append(f'<g class="cloud" style="animation-delay:-{i*7}s">{R(14, cy+2, 14, 4, cc)}{R(17, cy, 8, 2, cc)}</g>')
+    if rain:
+        for i in range(10):
+            o.append(R(14 + i * 4.3, 18 + (i * 7) % 36, 0.6, 3, "#9fc3ff", f'class="rain" style="animation-delay:-{i*.07:.2f}s"'))
+    if snow:
+        for i in range(10):
+            o.append(R(14 + i * 4.3, 18 + (i * 7) % 36, 1, 1, "#fff", f'class="snow" style="animation-delay:-{i*.4:.1f}s"'))
+    if storm:
+        o.append(R(12, 16, 44, 42, "#fff", 'class="flash"'))
+    return "".join(o)
+
 # ---------------------------------------------------------------- scene
 def scene(books, commits):
     W, H = 240, 135
@@ -118,7 +175,10 @@ def scene(books, commits):
  .steam{animation:steam 2.4s ease-out infinite;opacity:0} @keyframes steam{0%{opacity:0;transform:translateY(0)}30%{opacity:.7}100%{opacity:0;transform:translate(1px,-9px)}}
  @keyframes spin{to{transform:rotate(360deg)}}
  .cloud{animation:drift 20s linear infinite} @keyframes drift{from{transform:translateX(-20px)}to{transform:translateX(50px)}}
- .rib{animation:rib 2s ease-in-out infinite} @keyframes rib{50%{transform:translateY(1px)}}
+ .rain{animation:rain .7s linear infinite} @keyframes rain{from{transform:translate(0,-12px)}to{transform:translate(-3px,12px)}}
+ .snow{animation:snow 4s linear infinite} @keyframes snow{from{transform:translate(0,-14px)}to{transform:translate(2px,14px)}}
+ .twinkle{animation:blink 2.2s steps(1) infinite}
+ .flash{animation:flash 6s steps(1) infinite;opacity:0} @keyframes flash{0%{opacity:0}92%{opacity:.8}94%{opacity:0}96%{opacity:.6}98%{opacity:0}}
  .tail{transform-origin:150px 107px;animation:tail 2.5s ease-in-out infinite} @keyframes tail{50%{transform:rotate(-15deg)}}
 </style>""",
          '<defs><clipPath id="scr"><rect x="79" y="37" width="74" height="39"/></clipPath>'
@@ -134,8 +194,7 @@ def scene(books, commits):
             o.append(R(x, y, 46, 1, "#2e2017"))
     # window with sky, sun, drifting cloud
     o.append(R(10, 14, 48, 46, "#11131f"))
-    o.append(f'<g clip-path="url(#win)">{R(12,16,44,42,"#8ec5ff")}{R(40,22,8,7,"#ffd84d")}'
-             f'<g class="cloud">{R(20,26,12,3,"#fff")}{R(23,24,6,2,"#fff")}</g></g>')
+    o.append(f'<g clip-path="url(#win)">{window_view()}</g>')
     o.append(R(33, 16, 2, 42, "#11131f") + R(12, 36, 44, 2, "#11131f"))
     o.append(R(7, 60, 54, 3, "#6b4a33"))
     # name banner
@@ -200,8 +259,6 @@ def scene(books, commits):
         light = int(col[1:3], 16) * .3 + int(col[3:5], 16) * .59 + int(col[5:7], 16) * .11 > 150
         tx = x + (bw + 3.5) / 2
         o.append(f'<g transform="translate({tx:g} {y+2:g}) rotate(90)">{ptext(label, 0, 0, 0.5, "#1b1b1b" if light else "#f3ead3")}</g>')
-        if b.get("status") == "reading":
-            o.append(R(x + bw - 2, y - 3, 1.5, 5, "#ff5c5c", 'class="rib"'))
         x += bw + 1
     if overflow:
         o.append(ptext(f"+{overflow}", 226, 100, 0.5, "#f3ead3"))
@@ -267,10 +324,33 @@ def main():
     rp = os.path.join(HERE, "README.md")
     md = open(rp).read()
     import cards; cards.build("--offline" in sys.argv)
+    # A README image can only carry one link, so cut the big pictures into pieces
+    # (same SVG, different viewBox) and give each piece its own link (or none).
+    scene_svg = open(os.path.join(HERE, "scene.svg")).read()
+    prof_svg = open(os.path.join(HERE, "profile.svg")).read()
+    for name, src, (x, y, w, h), k in [
+        ("scene-top", scene_svg, (0, 0, 240, 90), 4), ("scene-left", scene_svg, (0, 90, 195, 17), 4),
+        ("scene-folder", scene_svg, (195, 90, 26, 17), 4), ("scene-right", scene_svg, (221, 90, 19, 17), 4),
+        ("scene-bottom", scene_svg, (0, 107, 240, 28), 4),
+        ("about", prof_svg, (-2, -2, 964, 364), 1), ("projects-title", prof_svg, (-2, 375, 964, 50), 1),
+        ("project-1", prof_svg, (-2, 438, 482, 204), 1), ("project-2", prof_svg, (480, 438, 482, 204), 1),
+        ("activity", prof_svg, (-2, 668, 964, 264), 1)]:
+        piece = re.sub(r'viewBox="[^"]*" width="[^"]*" height="[^"]*"',
+                       f'viewBox="{x} {y} {w} {h}" width="{w*k}" height="{h*k}"', src, count=1)
+        if name != "about":  # only the About piece shows the photo
+            piece = re.sub(r'<image [^>]*/>', '', piece)
+        open(os.path.join(HERE, f"{name}.svg"), "w").write(piece)
     import base64
-    b64 = base64.b64encode(open(os.path.join(HERE, "scene.svg"), "rb").read()).decode()
-    b64p = base64.b64encode(open(os.path.join(HERE, "profile.svg"), "rb").read()).decode()
-    md_prev = md.replace('src="https://raw.githubusercontent.com/Amrutha-J822/Amrutha-J822/output/scene.svg"', f'src="data:image/svg+xml;base64,{b64}"').replace('src="https://raw.githubusercontent.com/Amrutha-J822/Amrutha-J822/output/profile.svg"', f'src="data:image/svg+xml;base64,{b64p}"')
+    def inline(m):
+        # keep preview small: show the whole scene once instead of its 5 slices
+        if m[1] == "scene-top":
+            return 'src="data:image/svg+xml;base64,' + base64.b64encode(scene_svg.encode()).decode() + '"'
+        if m[1] == "about":
+            return 'src="data:image/svg+xml;base64,' + base64.b64encode(prof_svg.encode()).decode() + '"'
+        if m[1].startswith("scene-") or m[1] in ("projects-title", "project-1", "project-2", "activity"):
+            return 'src="data:," style="display:none"'
+        return 'src="data:image/svg+xml;base64,' + base64.b64encode(open(os.path.join(HERE, m[1] + ".svg"), "rb").read()).decode() + '"'
+    md_prev = re.sub(r'src="https://raw\.githubusercontent\.com/[^"]*/output/([\w-]+)\.svg"', inline, md)
     page = f"""<!doctype html><meta charset="utf-8"><title>README preview</title>
 <style>body{{background:#0d1117;color:#e6edf3;font:16px -apple-system,Segoe UI,sans-serif;margin:0}}
 .box{{max-width:880px;margin:24px auto;border:1px solid #30363d;border-radius:6px;padding:32px}}
