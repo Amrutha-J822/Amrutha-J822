@@ -86,19 +86,22 @@ def fetch_commits(n=10):
     if "--offline" in sys.argv:
         return SAMPLE
     try:
-        req = urllib.request.Request(f"https://api.github.com/users/{USER}/events/public?per_page=50",
-                                     headers={"User-Agent": "profile-scene"})
         tok = os.environ.get("GITHUB_TOKEN")
+        headers = {
+            "User-Agent": "profile-scene",
+            "Accept": "application/vnd.github+json",
+        }
         if tok:
-            req.add_header("Authorization", f"Bearer {tok}")
-        events = json.load(urllib.request.urlopen(req, timeout=10))
+            headers["Authorization"] = f"Bearer {tok}"
+        req = urllib.request.Request(
+            f"https://api.github.com/search/commits?q=author%3A{USER}&sort=committer-date&order=desc&per_page={n}",
+            headers=headers,
+        )
+        results = json.load(urllib.request.urlopen(req, timeout=15)).get("items", [])
         out = []
-        for e in events:
-            if e.get("type") != "PushEvent":
-                continue
-            repo = e["repo"]["name"].split("/")[-1]
-            for c in e["payload"].get("commits", []):
-                out.append(f"{repo}: {c['message'].splitlines()[0]}")
+        for c in results:
+            repo = c["repository"]["name"]
+            out.append(f"{repo}: {c['commit']['message'].splitlines()[0]}")
         return out[:n] or SAMPLE
     except Exception as ex:
         print("commit fetch failed, using sample:", ex)

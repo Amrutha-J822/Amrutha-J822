@@ -13,7 +13,7 @@ LINKEDIN = "https://www.linkedin.com/in/amrutha-junnuri"
 
 FALLBACK = {
     "name": "Amrutha Junnuri", "bio": ["Python & GenAI engineer - building LLM, RAG and agent systems.", "Actively looking for roles in AI / ML / Software Engineering."],
-    "followers": 2, "repos": 22, "stars": 2, "commits": 41, "prs": 1, "avatar": None,
+    "followers": 2, "repos": 34, "stars": 3, "commits": 69, "prs": 1, "avatar": None,
     "projects": [
         {"name": "DebtWatch", "stars": 0, "lang": "TypeScript",
          "desc": "Scans GitHub repos for exposed secrets & risky code, with AI summaries."},
@@ -38,9 +38,19 @@ def fetch(offline):
             headers={"Authorization": f"Bearer {tok}", "User-Agent": "profile-scene"})
         u = json.load(urllib.request.urlopen(req, timeout=15))["data"]["user"]
         cc = u["contributionsCollection"]
+        profile_req = urllib.request.Request(
+            f"https://api.github.com/users/{USER}",
+            headers={"Authorization": f"Bearer {tok}", "User-Agent": "profile-scene"},
+        )
+        profile = json.load(urllib.request.urlopen(profile_req, timeout=15))
+        repos_req = urllib.request.Request(
+            f"https://api.github.com/users/{USER}/repos?per_page=100&type=owner",
+            headers={"Authorization": f"Bearer {tok}", "User-Agent": "profile-scene"},
+        )
+        repos = json.load(urllib.request.urlopen(repos_req, timeout=15))
         d = {"name": u["name"] or FALLBACK["name"], "bio": FALLBACK["bio"],
-             "followers": u["followers"]["totalCount"], "repos": u["repositories"]["totalCount"],
-             "stars": sum(n["stargazerCount"] for n in u["repositories"]["nodes"]),
+             "followers": u["followers"]["totalCount"], "repos": profile["public_repos"],
+             "stars": sum(r["stargazers_count"] for r in repos),
              "commits": cc["totalCommitContributions"], "prs": cc["totalPullRequestContributions"],
              "projects": FALLBACK["projects"],  # hand-picked: DebtWatch + GuardianAI
              "days": [x for w in cc["contributionCalendar"]["weeks"] for x in w["contributionDays"]]}
